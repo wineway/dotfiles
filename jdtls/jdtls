@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+data="${XDG_DATA_HOME:-$HOME/.local/share}/jdtls"
+export JAVA_HOME="${JDTLS_JAVA_HOME:-$data/jdk}"
+export PATH="$JAVA_HOME/bin:$PATH"
+exec "${JDTLS_HOME:-$data/server}/bin/jdtls" "$@"
