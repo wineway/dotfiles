@@ -25,7 +25,7 @@ Press `SPC g d` inside a repository. Enter `HEAD~3..HEAD` to review three commit
 `main...HEAD` for changes since the merge base, or press Enter for tracked
 working-tree changes relative to HEAD, including staged changes. A single
 revision compares that revision with the working tree. Untracked files and
-unsaved edits are excluded.
+unsaved edits are excluded from the preview.
 
 | Keys | Action |
 | --- | --- |
@@ -39,4 +39,7 @@ unsaved edits are excluded.
 | `q` | Restore the previous layout from either review pane |
 
 The editable file is the live copy, even when the preview compares historical
-commits. Use `C-x o` to return from the editor to a review pane.
+commits. `df` accounts for unsaved edits in the open buffer. It keeps the
+column on unchanged lines and jumps to the start of a replacement block
+or the next surviving line after a deletion. At the end of the file it
+uses the last available line. Use `C-x o` to return to a review pane.

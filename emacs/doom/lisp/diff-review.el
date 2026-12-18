@@ -206,30 +206,68 @@
       (goto-char start)
       (message "No more changes in this direction")))))
 
-(defun dr--disk-line (range path line)
-  "Translate a line on the right side of RANGE to the working tree."
-  (if (not (string-match "\\.\\.\\.?\\(.+\\)\\'" range))
-      line
-    (let ((rev (match-string 1 range)) (offset 0))
+(defun dr--carry-position (position)
+  "Map (LINE . COLUMN) through the zero-context diff in this buffer."
+  (let ((line (car position)) (offset 0))
+    (goto-char (point-min))
+    (catch 'mapped
+      (while (re-search-forward
+              "^@@ -\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? [+]\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? @@" nil t)
+        (let ((old (string-to-number (match-string 1)))
+              (removed (string-to-number (or (match-string 2) "1")))
+              (new (string-to-number (match-string 3)))
+              (added (string-to-number (or (match-string 4) "1"))))
+          ;; A zero-length range names the line immediately before the gap.
+          (cond ((< line (if (zerop removed) (1+ old) old))
+                 (throw 'mapped (cons (+ line offset) (cdr position))))
+                ((< line (+ old removed))
+                 (throw 'mapped (cons (if (zerop added) (1+ new) new) 0)))
+                (t (cl-incf offset (- added removed))))))
+      (cons (+ line offset) (cdr position)))))
+
+(defun dr--buffer-diff (buffer rev path args)
+  "Insert a diff from REV or disk to BUFFER, including unsaved edits."
+  (let ((output (current-buffer))
+        (snapshot (when rev (make-temp-file "dr-revision-"))))
+    (unwind-protect
+        (progn
+          (when snapshot
+            (with-temp-buffer
+              (set-buffer-multibyte nil)
+              (let ((coding-system-for-read 'no-conversion)
+                    (coding-system-for-write 'no-conversion))
+                (unless (zerop (call-process "git" nil t nil "cat-file" "blob"
+                                             (concat rev ":" path)))
+                  (user-error "Cannot read reviewed revision of %s" path))
+                (write-region (point-min) (point-max) snapshot nil 'silent))))
+          (with-current-buffer buffer
+            (save-restriction
+              (widen)
+              (let ((coding-system-for-write buffer-file-coding-system))
+                ;; Git returns 1 when --no-index finds differences.
+                (unless (memq (apply #'call-process-region
+                                     (point-min) (point-max) "git" nil output nil
+                                     "diff" "--no-index" (append args (list "--" (or snapshot buffer-file-name) "-")))
+                              '(0 1))
+                  (user-error "Cannot compare live buffer for %s" path))))))
+      (when snapshot (delete-file snapshot)))))
+
+(defun dr--live-position (range path position)
+  "Translate POSITION from the reviewed right side to the live file."
+  (let* ((rev (and (string-match "\\.\\.\\.?\\(.+\\)\\'" range)
+                   (match-string 1 range)))
+         (buffer (find-buffer-visiting (expand-file-name path)))
+         (dirty (and buffer (buffer-modified-p buffer)))
+         (args '("--histogram" "--no-ext-diff" "--no-textconv" "--no-color"
+                 "--ignore-cr-at-eol" "-U0" "--inter-hunk-context=0")))
+    (if (not (or dirty rev))
+        position
       (with-temp-buffer
-        (magit-git-insert "diff" "--no-ext-diff" "--no-textconv" "--no-color"
-                          "-U0" "--inter-hunk-context=0" rev "--" path)
-        (goto-char (point-min))
-        (catch 'mapped
-          (while (re-search-forward
-                  "^@@ -\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? [+]\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? @@" nil t)
-            (let* ((old (string-to-number (match-string 1)))
-                   (removed (string-to-number (or (match-string 2) "1")))
-                   (new (string-to-number (match-string 3)))
-                   (added (string-to-number (or (match-string 4) "1"))))
-              ;; Empty ranges name the line before the insertion or deletion.
-              (cond ((< line (if (zerop removed) (1+ old) old))
-                     (throw 'mapped (+ line offset)))
-                    ((< line (+ old removed))
-                     (throw 'mapped (if (zerop added) (1+ new)
-                                      (+ new (min (- line old) (1- added))))))
-                    (t (cl-incf offset (- added removed))))))
-          (+ line offset))))))
+        (if dirty
+            (dr--buffer-diff buffer rev path args)
+          (unless (zerop (magit-git-insert "diff" args rev "--" path))
+            (user-error "Cannot compare working tree for %s" path)))
+        (dr--carry-position position)))))
 
 (defun dr--target (session path)
   "Return the working-tree line and character offset for the preview point."
@@ -242,8 +280,8 @@
           (when (re-search-forward "^[+-]" nil t) (beginning-of-line)))
         (if-let* ((hunk (magit-diff--hunk-section))
                   (line (magit-diff-hunk-line hunk nil)))
-            (cons (dr--disk-line (dr-session-range session) path line)
-                  (if (looking-at "-") 0 column))
+            (dr--live-position (dr-session-range session) path
+                               (cons line (if (looking-at "-") 0 column)))
           '(1 . 0))))))
 
 (defun dr--edit ()

@@ -16,6 +16,7 @@ cd "$work"
 git init -q
 mkdir src
 echo 'int main() { return 0; }' > src/test.cpp
+echo '// anchor' >> src/test.cpp
 echo 'public class Main { String s = "ok"; }' > src/Main.java
 export TERM=xterm-256color COLORTERM=truecolor
 export DOTFILES_PROBE="$repo/scripts/verify.el"

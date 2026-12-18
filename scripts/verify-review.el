@@ -1,5 +1,36 @@
 ;;; verify-review.el --- Exercise the installed review bindings -*- lexical-binding: t; -*-
 (require 'cl-lib)
+
+(defun verify-review-live-jump (preview line)
+  "Exercise df with a modified buffer, then discard only the test edits."
+  (let ((group (prepare-change-group))
+        (editor (current-buffer)))
+    (activate-change-group group)
+    (unwind-protect
+        (progn
+          (goto-char (point-min))
+          (insert "// unsaved\n")
+          (select-window preview)
+          (beginning-of-line)
+          (forward-char 6)
+          (execute-kbd-macro (kbd "d f"))
+          (cl-assert (eq editor (current-buffer)))
+          (cl-assert (= (line-number-at-pos) (1+ line)))
+          (cl-assert (= (current-column) 5))
+          (beginning-of-line)
+          (delete-region (point) (pos-eol))
+          (insert "// replacement\n// extra")
+          (select-window preview)
+          (execute-kbd-macro (kbd "d f"))
+          (cl-assert (looking-at "// replacement"))
+          (cl-assert (= (current-column) 0))
+          (delete-region (point) (progn (forward-line 2) (point)))
+          (select-window preview)
+          (execute-kbd-macro (kbd "d f"))
+          (cl-assert (looking-at (if (= line 4) "// local change" "// first change")))
+          (cl-assert (buffer-modified-p)))
+      (with-current-buffer editor (cancel-change-group group)))))
+
 (run-with-timer
  2 nil
  (lambda ()
@@ -45,8 +76,9 @@
          (let ((preview (selected-window)))
            (execute-kbd-macro (kbd "d f"))
            (cl-assert (equal buffer-file-name (expand-file-name "src/test.cpp" (with-selected-window preview default-directory))))
-           (cl-assert (= (line-number-at-pos) 3))
+           (cl-assert (= (line-number-at-pos) 4))
            (cl-assert (string-match-p "first change" (thing-at-point 'line t)))
+           (verify-review-live-jump preview 4)
            (select-window preview))
          (execute-kbd-macro (kbd "RET TAB"))
          (cl-assert (equal (dr--path) "src/"))
@@ -63,8 +95,9 @@
          (let ((preview (selected-window)))
            (execute-kbd-macro (kbd "d f"))
            (cl-assert (equal buffer-file-name (expand-file-name "src/test.cpp" (with-selected-window preview default-directory))))
-           (cl-assert (= (line-number-at-pos) 4))
+           (cl-assert (= (line-number-at-pos) 5))
            (cl-assert (string-match-p "local change" (thing-at-point 'line t)))
+           (verify-review-live-jump preview 5)
            (select-window preview))
          (execute-kbd-macro (kbd "q"))
          (princ "REVIEW_PASS" 'external-debugging-output)
