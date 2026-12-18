@@ -125,3 +125,7 @@
 ;; Compact chains of single-child directories in the project tree.
 (after! treemacs
   (setq treemacs-collapse-dirs 10))
+
+;; Use interactive Bash and its normal startup files in Ghostel.
+(when-let* ((bash (executable-find "bash")))
+  (setq ghostel-shell bash))
