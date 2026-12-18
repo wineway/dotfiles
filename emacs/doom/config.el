@@ -129,3 +129,12 @@
 ;; Use interactive Bash and its normal startup files in Ghostel.
 (when-let* ((bash (executable-find "bash")))
   (setq ghostel-shell bash))
+
+;; Set before Magit defines its diff faces so syntax colors remain visible.
+(setq magit-diff-fontify-hunk 'all
+      magit-diff-specify-hunk-foreground nil
+      magit-diff-use-indicator-faces t)
+
+;; Load the review UI only when requested.
+(autoload 'diff-review (expand-file-name "lisp/diff-review" doom-user-dir) nil t)
+(map! :leader :desc "Review Git diff" "g d" #'diff-review)

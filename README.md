@@ -33,6 +33,7 @@ The checkout remains the source of the linked files. Keep it in place. The link 
 | `emacs/doom/init.el` | `~/.config/doom/init.el` |
 | `emacs/doom/config.el` | `~/.config/doom/config.el` |
 | `emacs/doom/packages.el` | `~/.config/doom/packages.el` |
+| `emacs/doom/lisp/diff-review.el` | `~/.config/doom/lisp/diff-review.el` |
 | `jdtls/jdtls` | `~/.local/bin/jdtls` |
 
 The installer reuses Emacs on PATH. If missing, it builds a terminal edition from a stable GNU source archive and checks the GNU signature. Set `JOBS` to control parallel compilation. Doom uses its upstream default branch on first install and manages its own dependencies. Existing checkouts are reused.

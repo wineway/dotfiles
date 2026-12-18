@@ -24,7 +24,7 @@ case ${1:-all} in
   *) exit 2 ;;
 esac
 if [[ ${1:-all} =~ ^(all|emacs)$ ]]; then
-  for file in init.el config.el packages.el; do
+  for file in init.el config.el packages.el lisp/diff-review.el; do
     link_config "$repo/emacs/doom/$file" "${DOOMDIR:-${XDG_CONFIG_HOME:-$HOME/.config}/doom}/$file"
   done
 fi

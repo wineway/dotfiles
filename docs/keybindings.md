@@ -18,3 +18,25 @@ Use these in Evil Normal state. SPC means Space. Navigation commands depend on t
 | `gX` | Evaluate a region. Visual state also retains `gr` for evaluation |
 
 Only evaluate trusted code.
+
+## Review a Git diff
+
+Press `SPC g d` inside a repository. Enter `HEAD~3..HEAD` to review three commits,
+`main...HEAD` for changes since the merge base, or press Enter for tracked
+working-tree changes relative to HEAD, including staged changes. A single
+revision compares that revision with the working tree. Untracked files and
+unsaved edits are excluded.
+
+| Keys | Action |
+| --- | --- |
+| `j` / `k` | Preview the next / previous file in the tree |
+| `]f` / `[f` | Next / previous changed file from either pane, keeping focus |
+| `Tab` | Fold a folder or the selected file's parent |
+| `Enter` | Switch between tree and diff, or toggle a folder |
+| `]c` / `[c` | Next / previous hunk across files. Binary changes and pure renames stop at the file header |
+| `df` | Open the corresponding working-tree line below the preview. Headers jump to the first change, deletions to the replacement or next surviving line. |
+| `r` | Refresh from disk with the same resolved commits |
+| `q` | Restore the previous layout from either review pane |
+
+The editable file is the live copy, even when the preview compares historical
+commits. Use `C-x o` to return from the editor to a review pane.
