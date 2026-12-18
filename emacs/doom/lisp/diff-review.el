@@ -353,11 +353,33 @@
         (define-key dr-tree-mode-map (kbd (car pair)) (cdr pair))
       (evil-local-set-key 'normal (kbd (car pair)) (cdr pair)))))
 
+(defvar dr--input-history nil)
+(defvar vertico-preselect)
+
+(defun dr--read-range ()
+  "Read a revision or range, offering recent commits in Git log order."
+  (when dr--session (user-error "Close this review with q first"))
+  (let* ((default-directory (or (magit-toplevel) (user-error "Outside a Git repository")))
+         (entries (magit-git-lines "log" "-n200" "--no-color" "--no-show-signature"
+                                   "--format=%h  %cs  %an  %s" "HEAD" "--"))
+         ;; Keep literal refs and ranges selectable even if they match a subject.
+         (vertico-preselect 'prompt)
+         (choice (completing-read
+                  "Review revision vs worktree or A..B (C-n selects): "
+                  (lambda (str pred action)
+                    (if (eq action 'metadata)
+                        '(metadata (display-sort-function . identity)
+                                   (cycle-sort-function . identity))
+                      (complete-with-action action entries str pred)))
+                  nil nil nil 'dr--input-history "HEAD")))
+    (if (member choice entries)
+        (substring choice 0 (string-search " " choice))
+      (string-trim choice))))
+
 ;;;###autoload
 (defun diff-review (input)
   "Review tracked changes from a revision, or compare A..B or A...B."
-  (interactive (list (read-string "Review (revision or A..B, default HEAD vs working tree): "
-                                  nil nil "HEAD")))
+  (interactive (list (dr--read-range)))
   (when dr--session (user-error "Close this review with q first"))
   (let* ((root (or (magit-toplevel) (user-error "Outside a Git repository")))
          (default-directory root)

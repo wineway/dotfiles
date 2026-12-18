@@ -37,6 +37,12 @@
    (condition-case err
        (let ((layout (current-window-configuration)))
          (evil-normal-state)
+         ;; Select the older commit by position, by subject, and by literal ref.
+         (dolist (keys '("C-n C-n" "b a s e C-n" "H E A D ~ 1"))
+           (execute-kbd-macro (kbd (concat "SPC g d " keys " RET")))
+           (cl-assert (eq major-mode 'dr-tree-mode))
+           (cl-assert (equal (dr-session-range dr--session) (dr--commit "HEAD~1")))
+           (execute-kbd-macro (kbd "q")))
          (execute-kbd-macro (kbd "SPC g d H E A D ~ 1 . . H E A D RET"))
          (cl-assert (eq major-mode 'dr-tree-mode))
          (cl-assert (equal (dr--path) "src/Main.java"))

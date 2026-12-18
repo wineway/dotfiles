@@ -21,11 +21,21 @@ Only evaluate trusted code.
 
 ## Review a Git diff
 
-Press `SPC g d` inside a repository. Enter `HEAD~3..HEAD` to review three commits,
-`main...HEAD` for changes since the merge base, or press Enter for tracked
-working-tree changes relative to HEAD, including staged changes. A single
-revision compares that revision with the working tree. Untracked files and
-unsaved edits are excluded from the preview.
+Press `SPC g d` inside a repository to browse the latest 200 commits reachable
+from HEAD. Type a hash, date, author, or subject to filter the list. Use
+`C-n` / `C-p` to select a commit and press Enter to compare it with the working tree.
+
+With the cursor on the input line, Enter accepts the text as a Git revision
+or range. Older commits are accessible by typing their hash directly.
+
+| Input | Comparison |
+| --- | --- |
+| Empty | HEAD vs working tree, including staged changes |
+| `HEAD~3`, a hash, branch, or tag | That revision vs working tree |
+| `HEAD~3..HEAD` | Changes across the last three commits |
+| `main...HEAD` | Changes since the merge base with main |
+
+Untracked files and unsaved edits are excluded from the preview.
 
 | Keys | Action |
 | --- | --- |
